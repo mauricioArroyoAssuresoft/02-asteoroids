@@ -1,0 +1,12 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Archivos temporales de editores
+*.swp
+*.swo
+*~
+
+# Dependencias de Node.js (si se agregan en el futuro)
+node_modules/

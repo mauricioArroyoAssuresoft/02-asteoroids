@@ -1,0 +1,28 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Asteroids clone in plain HTML5 Canvas + vanilla JS (ES6+). No dependencies, no bundler, no package.json, no tests, no linter. Docs and in-game text are in Spanish (e.g. `NIVEL`, `PUNTAJE`); keep new UI strings and comments in Spanish for consistency.
+
+## Running
+
+Open `index.html` directly in a browser, or serve with `npx serve .` (http://localhost:3000). There is no build step; reload the page to see changes.
+
+## Architecture
+
+All logic lives in a single script, `game.js`, loaded by `index.html` onto an 800×600 `<canvas id="canvas">` (`W`/`H` constants in `game.js` must match the canvas attributes). Everything is top-level script scope (`'use strict'`, no modules).
+
+- **Entities** (`Bullet`, `Asteroid`, `Ship`, `Particle`): each owns `update(dt)` and `draw()` and draws straight to the global `ctx`. Removal is by setting `dead = true`; the main `update` filters dead entities out of the arrays each frame.
+- **Game state**: module-level globals (`ship`, `bullets`, `asteroids`, `particles`, `score`, `lives`, `level`) reset by `initGame()`. `state` is `'playing' | 'dead' | 'gameover'`:
+  - `dead`: 2s respawn timer; asteroids and particles keep moving, ship is reset afterward.
+  - `gameover`: Space calls `initGame()`.
+- **Loop**: `requestAnimationFrame` → `update(dt)` → `draw()`. `dt` is in seconds and clamped to 0.05 to avoid tunneling after tab switches. All speeds are in px/s (accelerations px/s²).
+- **World** is toroidal: positions wrap via `wrap(v, max)`; collisions use simple circle distance (`dist` vs. `radius`). Ship–asteroid collision uses `a.radius * 0.82` for a forgiving hitbox.
+- **Asteroid sizes** are 1–3, indexed into the parallel arrays `RADII`, `SPEEDS`, `POINTS` (index 0 unused). Destroyed asteroids `split()` into two of `size - 1`; size 1 yields none. Clearing all asteroids triggers `nextLevel()` (spawns `3 + level`).
+- **Input**: `keys[code]` is held-state; `pressed(code)` is a one-shot "just pressed" consumed on read (used for Space to fire/restart, so holding Space does not auto-fire).
+
+## Notes
+
+`README.md` mentions power-ups and a "shooting star" asteroid type, but neither exists in `game.js` yet.
