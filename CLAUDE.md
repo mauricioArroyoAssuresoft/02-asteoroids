@@ -25,4 +25,4 @@ All logic lives in a single script, `game.js`, loaded by `index.html` onto an 80
 
 ## Notes
 
-`README.md` mentions power-ups and a "shooting star" asteroid type, but neither exists in `game.js` yet.
+Power-ups: only Disparo Triple exists (`PowerUp` class, `ship.tripleTimer`, 5s, ±15° fan; dropped by asteroids with `POWERUP_DROP_CHANCE`). `README.md` also mentions a "shooting star" asteroid type, which does not exist in `game.js` yet.
