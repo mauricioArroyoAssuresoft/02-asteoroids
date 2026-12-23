@@ -14,8 +14,8 @@ Open `index.html` directly in a browser, or serve with `npx serve .` (http://loc
 
 All logic lives in a single script, `game.js`, loaded by `index.html` onto an 800×600 `<canvas id="canvas">` (`W`/`H` constants in `game.js` must match the canvas attributes). Everything is top-level script scope (`'use strict'`, no modules).
 
-- **Entities** (`Bullet`, `Asteroid`, `Ship`, `Particle`): each owns `update(dt)` and `draw()` and draws straight to the global `ctx`. Removal is by setting `dead = true`; the main `update` filters dead entities out of the arrays each frame.
-- **Game state**: module-level globals (`ship`, `bullets`, `asteroids`, `particles`, `score`, `lives`, `level`) reset by `initGame()`. `state` is `'playing' | 'dead' | 'gameover'`:
+- **Entities** (`Bullet`, `Asteroid`, `Ship`, `Particle`, `PowerUp`): each owns `update(dt)` and `draw()` and draws straight to the global `ctx`. Removal is by setting `dead = true`; the main `update` filters dead entities out of the arrays each frame.
+- **Game state**: module-level globals (`ship`, `bullets`, `asteroids`, `particles`, `powerUps`, `score`, `lives`, `level`) reset by `initGame()`. `state` is `'playing' | 'dead' | 'gameover'`:
   - `dead`: 2s respawn timer; asteroids and particles keep moving, ship is reset afterward.
   - `gameover`: Space calls `initGame()`.
 - **Loop**: `requestAnimationFrame` → `update(dt)` → `draw()`. `dt` is in seconds and clamped to 0.05 to avoid tunneling after tab switches. All speeds are in px/s (accelerations px/s²).
@@ -25,4 +25,4 @@ All logic lives in a single script, `game.js`, loaded by `index.html` onto an 80
 
 ## Notes
 
-Power-ups: only Disparo Triple exists (`PowerUp` class, `ship.tripleTimer`, 5s, ±15° fan; dropped by asteroids with `POWERUP_DROP_CHANCE`). `README.md` also mentions a "shooting star" asteroid type, which does not exist in `game.js` yet.
+Power-ups: only Disparo Triple exists. Picking up a `PowerUp` sets `ship.tripleShot = POWERUP_DURATION` (10s) and `Ship.tryShoot` fires 3 bullets with a `TRIPLE_SPREAD` (0.18 rad, ~10°) fan. The pickup lives `POWERUP_TTL` (12s) and blinks during its last 2s. Drops: `POWERUP_DROP_CHANCE` (0.15) per destroyed asteroid, at most one per level (`powerUpSpawned`), guaranteed on the 5th kill (`killsSinceSpawn`); both reset in `initGame()`/`nextLevel()`. The HUD shows `3x <seg>s` in blue (`#4af`) under the score. `README.md` also mentions a "shooting star" asteroid type, which does not exist in `game.js` yet.

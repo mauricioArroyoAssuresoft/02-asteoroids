@@ -30,7 +30,7 @@ const randInt = (min, max) => Math.floor(rand(min, max + 1));
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const POWERUP_DROP_CHANCE = 0.15;
-const POWERUP_DURATION = 5;
+const POWERUP_DURATION = 10;
 const POWERUP_TTL = 12;
 const TRIPLE_SPREAD = 0.18;
 
