@@ -50,3 +50,5 @@ Luego visita `http://localhost:3000`.
 - Power-up **Disparo Triple**: al recoger el ítem, 3 balas en abanico durante 10 segundos (temporizador azul bajo el puntaje). Aparece al menos una vez por nivel
 - Power-up **Escudo Temporal**: círculo de energía verde alrededor de la nave que absorbe un impacto de asteroide (destruyéndolo). Dura 5 segundos o hasta recibir un golpe (temporizador `ESCUDO` bajo el puntaje). Comparte el drop con los demás power-ups (tipo al azar)
 - Power-up **Slow Motion**: los asteroides se mueven a la mitad de velocidad durante 6 segundos mientras la nave mantiene su velocidad normal (tinte morado y temporizador `SLOW-MO` bajo el puntaje)
+- Power-up **Hiperpropulsión**: empuje ×2.5 y velocidad máxima de 650 px/s durante 8 segundos (triángulo amarillo, llama amarilla larga y temporizador `HYPER` bajo el puntaje). Comparte el drop con los demás power-ups
+- Power-up **Bomba Nova**: ítem escaso (~20% de los drops, naranja con forma de estrella). Al recogerlo detona al instante y destruye todos los asteroides en pantalla sin dividirlos (suman puntos; si no queda ninguno, pasa de nivel) con un destello naranja

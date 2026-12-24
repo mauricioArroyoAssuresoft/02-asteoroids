@@ -38,12 +38,22 @@ const SHIELD_COLOR = '#4f8';
 const SLOW_DURATION = 6;
 const SLOW_FACTOR = 0.5;
 const SLOW_COLOR = '#c8f';
-const POWERUP_TYPES = ['triple', 'shield', 'slow'];
+const NOVA_COLOR = '#fa4';
+const NOVA_DROP_SHARE = 0.2;   // fracción de drops que son Bomba Nova (escasa)
+const NOVA_FLASH = 0.35;
+// Bomba Nova queda fuera del sorteo uniforme
+const HYPER_DURATION = 8;
+const HYPER_THRUST_MULT = 2.5;
+const HYPER_MAX_SPEED = 650;   // px/s, tope explícito mientras dura
+const HYPER_COLOR = '#ff4';
+const POWERUP_TYPES = ['triple', 'shield', 'slow', 'hyper'];
 // Aspecto de cada power-up en el mapa
 const POWERUP_STYLE = {
   triple: { color: '#0ff', label: '3x', shape: 'diamond' },
   shield: { color: SHIELD_COLOR, label: 'S', shape: 'circle' },
   slow: { color: SLOW_COLOR, label: '½', shape: 'square' },
+  hyper: { color: HYPER_COLOR, label: '»', shape: 'triangle' },
+  nova: { color: NOVA_COLOR, label: 'N', shape: 'star' },
 };
 
 // ── Bullet ────────────────────────────────────────────────────────────────────
@@ -140,7 +150,7 @@ class PowerUp {
   constructor(x, y, type = 'triple') {
     this.x = x;
     this.y = y;
-    this.type = type;   // 'triple' | 'shield' | 'slow'
+    this.type = type;   // 'triple' | 'shield' | 'slow' | 'hyper' | 'nova'
     const angle = rand(0, Math.PI * 2);
     const speed = rand(20, 40);
     this.vx = Math.cos(angle) * speed;
@@ -170,6 +180,22 @@ class PowerUp {
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (shape === 'triangle') {
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.2);
+      ctx.lineTo(r * 1.1, r * 0.8);
+      ctx.lineTo(-r * 1.1, r * 0.8);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (shape === 'star') {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rr = i % 2 === 0 ? r * 1.3 : r * 0.65;
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      ctx.closePath();
+      ctx.stroke();
     } else {
       if (shape === 'diamond') ctx.rotate(Math.PI / 4);
       ctx.strokeRect(-r, -r, r * 2, r * 2);
@@ -189,6 +215,7 @@ class Ship {
     this.tripleShot = 0;
     this.shield = 0;
     this.slowMo = 0;
+    this.hyper = 0;
     this.reset();
   }
 
@@ -212,9 +239,10 @@ class Ship {
     if (this.tripleShot > 0) this.tripleShot -= dt;
     if (this.shield > 0) this.shield -= dt;
     if (this.slowMo > 0) this.slowMo -= dt;
+    if (this.hyper > 0) this.hyper -= dt;
 
     const ROT = 3.5;   // rad/s
-    const THRUST = 260;  // px/s²
+    const THRUST = 260 * (this.hyper > 0 ? HYPER_THRUST_MULT : 1);  // px/s²
     const DRAG = 0.987;
 
     if (keys['ArrowLeft']) this.angle -= ROT * dt;
@@ -228,6 +256,13 @@ class Ship {
 
     this.vx *= DRAG;
     this.vy *= DRAG;
+    if (this.hyper > 0) {
+      const sp = Math.hypot(this.vx, this.vy);
+      if (sp > HYPER_MAX_SPEED) {
+        this.vx *= HYPER_MAX_SPEED / sp;
+        this.vy *= HYPER_MAX_SPEED / sp;
+      }
+    }
     this.x = wrap(this.x + this.vx * dt, W);
     this.y = wrap(this.y + this.vy * dt, H);
   }
@@ -287,9 +322,9 @@ class Ship {
     if (this.thrusting && Math.random() > 0.35) {
       ctx.beginPath();
       ctx.moveTo(-8, -4);
-      ctx.lineTo(-8 - rand(6, 14), 0);
+      ctx.lineTo(-8 - rand(6, 14) * (this.hyper > 0 ? 2 : 1), 0);
       ctx.lineTo(-8, 4);
-      ctx.strokeStyle = 'rgba(255, 130, 0, 0.85)';
+      ctx.strokeStyle = this.hyper > 0 ? HYPER_COLOR : 'rgba(255, 130, 0, 0.85)';
       ctx.stroke();
     }
 
@@ -336,6 +371,7 @@ let state;      // 'playing' | 'dead' | 'gameover'
 let deadTimer;
 let powerUpSpawned;
 let killsSinceSpawn;
+let novaFlash = 0;
 
 function spawnAsteroids(count) {
   const SAFE_DIST = 130;
@@ -357,6 +393,7 @@ function initGame() {
   powerUps = [];
   powerUpSpawned = false;
   killsSinceSpawn = 0;
+  novaFlash = 0;
   score = 0;
   lives = 3;
   level = 1;
@@ -389,11 +426,24 @@ function destroyAsteroid(a, newAsteroids) {
     killsSinceSpawn++;
     const guaranteed = killsSinceSpawn >= 5;
     if (guaranteed || Math.random() < POWERUP_DROP_CHANCE) {
-      const type = POWERUP_TYPES[randInt(0, POWERUP_TYPES.length - 1)];
+      const type = Math.random() < NOVA_DROP_SHARE
+        ? 'nova'
+        : POWERUP_TYPES[randInt(0, POWERUP_TYPES.length - 1)];
       powerUps.push(new PowerUp(a.x, a.y, type));
       powerUpSpawned = true;
     }
   }
+}
+
+// Bomba Nova: destruye todos los asteroides en pantalla (sin dividirlos)
+function novaBomb() {
+  for (const a of asteroids) {
+    a.dead = true;
+    score += POINTS[a.size];
+    explode(a.x, a.y, a.size * 5);
+  }
+  asteroids = [];
+  novaFlash = NOVA_FLASH;
 }
 
 function killShip() {
@@ -401,6 +451,7 @@ function killShip() {
   ship.dead = true;
   ship.shield = 0;
   ship.slowMo = 0;
+  ship.hyper = 0;
   lives--;
   if (lives <= 0) {
     state = 'gameover';
@@ -439,6 +490,7 @@ function update(dt) {
   bullets.forEach(b => b.update(dt));
   asteroids.forEach(a => a.update(adt));
   particles.forEach(p => p.update(dt));
+  if (novaFlash > 0) novaFlash -= dt;
   powerUps.forEach(p => p.update(dt));
 
   bullets = bullets.filter(b => !b.dead);
@@ -451,6 +503,8 @@ function update(dt) {
       switch (p.type) {
         case 'shield': ship.shield = SHIELD_DURATION; break;
         case 'slow': ship.slowMo = SLOW_DURATION; break;
+        case 'hyper': ship.hyper = HYPER_DURATION; break;
+        case 'nova': novaBomb(); break;
         default: ship.tripleShot = POWERUP_DURATION;
       }
     }
@@ -526,6 +580,7 @@ function drawHUD() {
     [ship.tripleShot, '#4af', '3x'],
     [ship.shield, SHIELD_COLOR, 'ESCUDO'],
     [ship.slowMo, SLOW_COLOR, 'SLOW-MO'],
+    [ship.hyper, HYPER_COLOR, 'HYPER'],
   ];
   let y = 46;
   ctx.textAlign = 'left';
@@ -554,6 +609,12 @@ function draw() {
   // Tinte morado mientras dura Slow Motion
   if (ship.slowMo > 0) {
     ctx.fillStyle = 'rgba(160, 100, 255, 0.07)';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Destello de la Bomba Nova
+  if (novaFlash > 0) {
+    ctx.fillStyle = `rgba(255, 190, 90, ${(novaFlash / NOVA_FLASH) * 0.6})`;
     ctx.fillRect(0, 0, W, H);
   }
 
